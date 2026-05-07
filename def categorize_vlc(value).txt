@@ -1,0 +1,17 @@
+def categorize_vlc(value):
+    try:
+        value = float(value)
+        if value < 20:
+            return 'Very Low'
+        elif value < 400:
+            return 'Low'
+        elif value <= 10000000:
+            return 'High'
+    except ValueError:
+        if value == 'TND':
+            return 'Undetectable'
+        elif value == '< LLOQ: 20':
+            return 'Very Low'
+        elif value == '< LLOQ: 400':
+            return 'Low'
+    return 'Unknown'

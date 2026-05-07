@@ -1,0 +1,108 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import GaussianNB
+from sklearn.svm import SVC
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, precision_score, confusion_matrix
+from sklearn.impute import SimpleImputer
+import matplotlib.pyplot as plt
+
+# Reading data from a STATA file 'lephia2016dr.dta' into a DataFrame
+df = pd.read_stata('lephia2016dr.dta')
+
+# Saving the DataFrame as a CSV file
+df.to_csv('LePHIA_2016_2017_Drug_Resistance_Data.csv', index=False)
+
+# Loading the dataset from the CSV file into a DataFrame
+data = pd.read_csv('LePHIA_2016_2017_Drug_Resistance_Data.csv')
+
+# Displaying the first and last 10 rows of the DataFrame
+print("First 10 rows of the DataFrame:")
+print(data.head(10))
+print("\nLast 10 rows of the DataFrame:")
+print(data.tail(10))
+
+# Displaying summary statistics and identifying missing values
+print("\nSummary statistics before imputation:")
+print(data.describe(include='all'))
+
+print("\nMissing values in the DataFrame before imputation:")
+print(data.isnull().sum())
+
+# Applying mean imputation to numerical columns
+numerical_cols = data.select_dtypes(include=['float64', 'int64']).columns
+imputer_num = SimpleImputer(strategy='mean')
+data[numerical_cols] = imputer_num.fit_transform(data[numerical_cols])
+
+# Applying mode imputation to categorical columns
+categorical_cols = data.select_dtypes(include=['object']).columns
+imputer_cat = SimpleImputer(strategy='most_frequent')
+data[categorical_cols] = imputer_cat.fit_transform(data[categorical_cols])
+
+# Displaying summary statistics after imputation
+print("\nSummary statistics after imputation:")
+print(data.describe(include='all'))
+
+print("\nMissing values in the DataFrame after imputation:")
+print(data.isnull().sum())
+
+# Apply one-hot encoding to categorical variables
+data_encoded = pd.get_dummies(data, drop_first=True)
+
+# Extracting features into X and target variable into y using iloc
+X = data_encoded.iloc[:, :-1]
+y = data_encoded.iloc[:, -1]
+
+# Splitting the dataset into training and testing sets
+xTrain, xTest, yTrain, yTest = train_test_split(X, y, test_size=0.25, random_state=42)
+
+# List of models to evaluate
+models = {
+    'Naive Bayes': GaussianNB(),
+    'SVM': SVC(),
+    'Logistic Regression': LogisticRegression(max_iter=10000),
+    'Decision Tree': DecisionTreeClassifier(random_state=42)
+}
+
+# Dictionary to store model performance metrics
+model_performance = {}
+
+# Training and evaluating each model
+for model_name, model in models.items():
+    print(f"\n~{model_name.upper()} MODEL PERFORMANCE:")
+    # Training the model using the training data
+    model.fit(xTrain, yTrain)
+    
+    # Making predictions on the testing data using the trained model
+    predictions = model.predict(xTest)
+    
+    # Evaluating the model's performance
+    accuracy = accuracy_score(yTest, predictions)
+    precision = precision_score(yTest, predictions, average='binary')
+    confusion_matrix_result = confusion_matrix(yTest, predictions)
+    
+    # Storing the performance metrics
+    model_performance[model_name] = {
+        'Accuracy': accuracy,
+        'Precision': precision,
+        'Confusion Matrix': confusion_matrix_result
+    }
+    
+    # Printing model performance metrics
+    print(f"Accuracy : {accuracy * 100:.2f}%")
+    print(f"Precision : {precision * 100:.2f}%")
+    print("Confusion Matrix :")
+    print(confusion_matrix_result)
+    
+    # Visualizing Confusion Matrix
+    plt.figure()
+    plt.imshow(confusion_matrix_result, interpolation='nearest', cmap=plt.cm.Blues)
+    plt.title(f'{model_name} Confusion Matrix')
+    plt.colorbar()
+    plt.xlabel('Predicted Label')
+    plt.ylabel('True Label')
+    plt.xticks([0, 1], ['Negative', 'Positive'])
+    plt.yticks([0, 1], ['Negative', 'Positive'])
+    plt.tight_layout()
+    plt.show()
